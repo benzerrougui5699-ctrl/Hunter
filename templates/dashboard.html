@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 BingX Trading Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 5px solid #00d4ff;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #00d4ff;
+        }
+
+        header p {
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(0, 212, 255, 0.5);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .card h2 {
+            font-size: 0.9em;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .card-subtext {
+            color: #888;
+            font-size: 0.85em;
+        }
+
+        .positive {
+            color: #00ff88;
+        }
+
+        .negative {
+            color: #ff4444;
+        }
+
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .market-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .market-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(0, 212, 255, 0.5);
+        }
+
+        .market-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .market-symbol {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .market-change {
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .market-price {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .market-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.8em;
+            color: #888;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            position: relative;
+            height: 400px;
+        }
+
+        .chart-title {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+        }
+
+        button.success {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+        }
+
+        button.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input, select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: rgba(0, 212, 255, 0.5);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-active {
+            background: #00ff88;
+        }
+
+        .status-inactive {
+            background: #ff4444;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .statistics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .trades-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .trades-table th {
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .trades-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .trades-table tr:hover {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .alert-info {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 4px solid #00d4ff;
+            color: #00d4ff;
+        }
+
+        .alert-success {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 4px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .alert-error {
+            background: rgba(255, 68, 68, 0.1);
+            border-left: 4px solid #ff4444;
+            color: #ff4444;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #00d4ff;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .market-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🎯 BingX Trading Dashboard</h1>
+            <p>Real-time market monitoring and trading control</p>
+        </header>
+
+        <!-- Bot Status Section -->
+        <div class="section">
+            <div class="section-title">⚙️ Bot Control</div>
+            
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h2>Status</h2>
+                    <div class="card-value">
+                        <span class="status-indicator status-inactive" id="status-indicator"></span>
+                        <span id="bot-status">Inactive</span>
+                    </div>
+                    <div class="card-subtext">Current trading status</div>
+                </div>
+
+                <div class="card">
+                    <h2>Current Balance</h2>
+                    <div class="card-value" id="bot-balance">$10,000.00</div>
+                    <div class="card-subtext">Available trading balance</div>
+                </div>
+
+                <div class="card">
+                    <h2>Active Position</h2>
+                    <div class="card-value" id="bot-position">None</div>
+                    <div class="card-subtext">Current trading position</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="input-group">
+                    <input type="text" id="symbol-input" placeholder="Symbol (e.g., BTC/USDT)" value="BTC/USDT">
+                    <select id="strategy-select">
+                        <option value="sma">SMA Strategy</option>
+                        <option value="rsi">RSI Strategy</option>
+                        <option value="bollinger">Bollinger Bands</option>
+                    </select>
+                    <input type="number" id="balance-input" placeholder="Initial Balance" value="10000" min="100">
+                </div>
+                <button id="start-btn" onclick="startBot()">▶ Start Bot</button>
+                <button id="stop-btn" class="danger" onclick="stopBot()" style="display:none;">⏹ Stop Bot</button>
+            </div>
+        </div>
+
+        <!-- Market Overview Section -->
+        <div class="section">
+            <div class="section-title">📊 Market Overview</div>
+            
+            <div class="market-grid" id="market-grid">
+                <!-- Markets will be populated here -->
+            </div>
+        </div>
+
+        <!-- Price Chart Section -->
+        <div class="section">
+            <div class="section-title">📈 Price Chart</div>
+            
+            <div class="input-group">
+                <select id="chart-symbol-select" onchange="updateChart()">
+                    <option value="BTC/USDT">BTC/USDT</option>
+                    <option value="ETH/USDT">ETH/USDT</option>
+                    <option value="BNB/USDT">BNB/USDT</option>
+                    <option value="SOL/USDT">SOL/USDT</option>
+                    <option value="XRP/USDT">XRP/USDT</option>
+                </select>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title" id="chart-title">BTC/USDT Price Chart</div>
+                <canvas id="price-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <div class="section">
+            <div class="section-title">📈 Trading Statistics</div>
+            
+            <div class="statistics" id="statistics">
+                <div class="stat-box">
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value" id="stat-total-trades">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Winning Trades</div>
+                    <div class="stat-value positive" id="stat-winning-trades">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Losing Trades</div>
+                    <div class="stat-value negative" id="stat-losing-trades">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="stat-win-rate">0%</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Total Profit</div>
+                    <div class="stat-value" id="stat-total-profit">$0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trades History -->
+        <div class="section">
+            <div class="section-title">📋 Trade History</div>
+            
+            <table class="trades-table" id="trades-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Entry Price</th>
+                        <th>Exit Price</th>
+                        <th>Amount</th>
+                        <th>Profit/Loss</th>
+                        <th>Profit %</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-body">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #888;">No trades yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let chart = null;
+        const API_BASE = 'http://localhost:5000/api';
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+            updateMarkets();
+            updateStatistics();
+            setInterval(updateMarkets, 5000);
+            setInterval(updateStatistics, 10000);
+        });
+
+        function initializeDashboard() {
+            console.log('🚀 Dashboard initialized');
+            updateBotStatus();
+        }
+
+        // Update bot status
+        async function updateBotStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/bot/status`);
+                const status = await response.json();
+                
+                const statusEl = document.getElementById('bot-status');
+                const indicatorEl = document.getElementById('status-indicator');
+                const balanceEl = document.getElementById('bot-balance');
+                const positionEl = document.getElementById('bot-position');
+
+                statusEl.textContent = status.running ? 'Active' : 'Inactive';
+                indicatorEl.className = 'status-indicator ' + (status.running ? 'status-active' : 'status-inactive');
+                balanceEl.textContent = `$${status.balance.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                positionEl.textContent = status.position ? `${status.position.type}` : 'None';
+            } catch (error) {
+                console.error('Error updating bot status:', error);
+            }
+        }
+
+        // Start bot
+        async function startBot() {
+            const symbol = document.getElementById('symbol-input').value;
+            const strategy = document.getElementById('strategy-select').value;
+            const balance = parseFloat(document.getElementById('balance-input').value);
+
+            try {
+                const response = await fetch(`${API_BASE}/bot/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol, strategy, balance })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('start-btn').style.display = 'none';
+                    document.getElementById('stop-btn').style.display = 'inline-block';
+                    updateBotStatus();
+                    showAlert('Bot started successfully!', 'success');
+                }
+            } catch (error) {
+                console.error('Error starting bot:', error);
+                showAlert('Error starting bot', 'error');
+            }
+        }
+
+        // Stop bot
+        async function stopBot() {
+            try {
+                const response = await fetch(`${API_BASE}/bot/stop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('start-btn').style.display = 'inline-block';
+                    document.getElementById('stop-btn').style.display = 'none';
+                    updateBotStatus();
+                    showAlert('Bot stopped', 'info');
+                }
+            } catch (error) {
+                console.error('Error stopping bot:', error);
+                showAlert('Error stopping bot', 'error');
+            }
+        }
+
+        // Update markets
+        async function updateMarkets() {
+            try {
+                const response = await fetch(`${API_BASE}/markets`);
+                const markets = await response.json();
+                
+                const grid = document.getElementById('market-grid');
+                grid.innerHTML = '';
+
+                for (const [symbol, data] of Object.entries(markets)) {
+                    const changeColor = data.change_24h >= 0 ? 'positive' : 'negative';
+                    const changeSign = data.change_24h >= 0 ? '+' : '';
+
+                    grid.innerHTML += `
+                        <div class="market-card" onclick="selectMarket('${symbol}')">
+                            <div class="market-header">
+                                <span class="market-symbol">${symbol}</span>
+                                <span class="market-change ${changeColor}">${changeSign}${data.change_24h.toFixed(2)}%</span>
+                            </div>
+                            <div class="market-price">$${data.price.toFixed(2)}</div>
+                            <div class="market-stats">
+                                <div>High: $${data.high_24h.toFixed(2)}</div>
+                                <div>Low: $${data.low_24h.toFixed(2)}</div>
+                                <div>Bid: $${data.bid.toFixed(2)}</div>
+                                <div>Ask: $${data.ask.toFixed(2)}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error updating markets:', error);
+            }
+        }
+
+        // Select market for chart
+        function selectMarket(symbol) {
+            document.getElementById('chart-symbol-select').value = symbol;
+            updateChart();
+        }
+
+        // Update chart
+        async function updateChart() {
+            const symbol = document.getElementById('chart-symbol-select').value;
+            document.getElementById('chart-title').textContent = `${symbol} Price Chart`;
+
+            try {
+                const response = await fetch(`${API_BASE}/price-history/${symbol}`);
+                const data = await response.json();
+
+                const prices = data.prices;
+                const timestamps = data.timestamps.map(ts => new Date(ts).toLocaleTimeString());
+
+                if (chart) {
+                    chart.destroy();
+                }
+
+                const ctx = document.getElementById('price-chart').getContext('2d');
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: timestamps,
+                        datasets: [{
+                            label: `${symbol} Price`,
+                            data: prices,
+                            borderColor: '#00d4ff',
+                            backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointBackgroundColor: '#00d4ff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: { color: '#888' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                grid: { color: 'rgba(0, 212, 255, 0.05)' },
+                                ticks: { color: '#888' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#888' }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error updating chart:', error);
+            }
+        }
+
+        // Update statistics
+        async function updateStatistics() {
+            try {
+                const response = await fetch(`${API_BASE}/statistics`);
+                const stats = await response.json();
+
+                document.getElementById('stat-total-trades').textContent = stats.total_trades;
+                document.getElementById('stat-winning-trades').textContent = stats.winning_trades;
+                document.getElementById('stat-losing-trades').textContent = stats.losing_trades;
+                document.getElementById('stat-win-rate').textContent = stats.win_rate.toFixed(2) + '%';
+                document.getElementById('stat-total-profit').textContent = `$${stats.total_profit.toFixed(2)}`;
+            } catch (error) {
+                console.error('Error updating statistics:', error);
+            }
+        }
+
+        // Show alert
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            const firstCard = document.querySelector('.card');
+            firstCard.parentNode.insertBefore(alertDiv, firstCard);
+
+            setTimeout(() => alertDiv.remove(), 3000);
+        }
+
+        // Initial chart load
+        updateChart();
+    </script>
+</body>
+</html>
